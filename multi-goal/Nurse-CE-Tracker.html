@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+MIT License
+
+Copyright (c) 2026 Nurse CE Tracker contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103d3b">
+  <meta name="description" content="Keep a local log of nursing continuing education, track renewal goals and print a contact-hour report.">
+  <title>Nurse CE Tracker · Multiple goals</title>
+  <style>
+:root {
+  color-scheme: light;
+  --ink: #153833;
+  --green: #0b6557;
+  --deep: #103d3b;
+  --muted: #556c67;
+  --line: #d8e2dd;
+  --accent: #f6ca75;
+  --tint: #ecf5f0;
+  --serif: Georgia, "Times New Roman", serif;
+  font: 100%/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  color: var(--ink);
+  background: #f6f8f6;
+}
+* { box-sizing: border-box }
+[hidden], .sprites, #report { display: none !important }
+body, h1, h2, h3, p, fieldset { margin: 0 }
+body:has(dialog[open]) { overflow: hidden }
+svg { width: 1.2rem; height: 1.2rem; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke: currentColor; flex: none }
+button, input, select, textarea { font: inherit; color: inherit }
+button, select, input, textarea { border: 1px solid #c8d7d1; background: white; border-radius: .6rem; min-height: 2.75rem }
+input, textarea, select { display: block; padding: .56rem .8rem; max-width: 100%; min-width: 0; font-size: 1rem; font-weight: 400 }
+textarea, input { width: 100% }
+textarea { resize: vertical }
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%233c5a54' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right .7rem center no-repeat;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+button { display: inline-flex; align-items: center; justify-content: center; gap: .48rem; padding: .58rem .95rem; font-weight: 600; font-size: .94rem; cursor: pointer; line-height: 1.25 }
+button:hover:not(:disabled) { background-color: var(--tint) }
+button:disabled { cursor: default; color: #748580 }
+:focus-visible { outline: 3px solid #1d8caa; outline-offset: 3px }
+.primary { padding: .72rem 1.25rem; background: var(--green); color: white; border-color: transparent }
+.primary:hover:not(:disabled) { background: #084b42 }
+.plain, .icon, .bright, .danger { color: var(--green); background: transparent; border-color: transparent; padding: .46rem .65rem }
+.icon { height: 2.75rem; width: 2.75rem; flex-shrink: 0 }
+.danger { margin-right: auto; color: #a13f23 }
+button.danger:hover { background: #fff0e8 }
+.wrap { width: min(70rem, 92%); margin: 0 auto }
+.top, .titlebar, .sectionHead, .tools, .filters, .actions, .dialogHead, .switch, .brand, .tally, footer p, .check { display: flex; align-items: center; gap: .75rem }
+.top, .titlebar, .sectionHead, .dialogHead, .switch { justify-content: space-between }
+header { background: white; border-bottom: 1px solid var(--line) }
+.top { min-height: 4.75rem }
+.brand { font-weight: 700; font-size: 1.19rem; letter-spacing: -.035em }
+.mark { width: 2.48rem; height: 2.48rem; border-radius: .8rem; color: #fff; background: var(--green); display: grid; place-items: center }
+.mark svg { width: 1.58rem; height: 1.58rem; stroke-width: 1.6 }
+.titlebar { margin: 2.65rem 0 1.6rem }
+h1, h2 { font: normal clamp(2.1rem,4.3vw,3.2rem)/1.12 var(--serif); letter-spacing: -.045em }
+h2 { font-size: 1.85rem; letter-spacing: -.035em }
+h3 { font-size: 1.06rem }
+.summary { display: grid; grid-template-columns: 1.55fr 1fr; border-radius: 1.25rem; background: var(--deep); color: white; overflow: hidden }
+.summary .left, .summary .right { padding: 1.75rem 2.15rem; min-width: 0 }
+.summary .right { display: flex; flex-direction: column; justify-content: center; background: #174b46 }
+.summary select { background-color: #f0fbf5; color: #113d36; max-width: 65%; font-weight: 600; border: 0; min-height: 2.55rem; padding-block: .4rem }
+.summary .bright { color: #f4d38f; text-decoration: underline; text-underline-offset: .27rem; padding-inline: 0; border-radius: .2rem; min-width: max-content }
+.summary .bright:hover:not(:disabled) { color: white; background: transparent }
+.summary :focus-visible { outline-color: var(--accent) }
+.tally { align-items: baseline; flex-wrap: wrap; margin: 1.45rem 0 .6rem; gap: .5rem 1rem }
+.tally strong { font: normal clamp(3.3rem,6.1vw,5rem)/1 var(--serif); color: var(--accent); overflow-wrap: anywhere; letter-spacing: -.045em }
+.tally span { font-weight: 500; font-size: 1.12rem }
+.bar { background: #34605b; margin: 1rem 0 .8rem; height: .52rem; border-radius: 1rem; overflow: hidden }
+.bar div { background: var(--accent); height: 100%; border-radius: 1rem }
+.subtle, .right p { font-size: .93rem; color: #d0e6dc }
+.right h3 { margin-bottom: .32rem; font-size: 1.13rem; font-weight: 600; overflow-wrap: anywhere }
+#certs { border-top: 1px solid #49716a; padding-top: 1rem; margin-top: 1.1rem; display: flex; align-items: center; gap: .6rem; line-height: 1.4 }
+#certs svg { color: var(--accent); width: 1.32rem; height: 1.32rem }
+.log { margin-top: 2.35rem }
+.tools { gap: .35rem }
+.filters { margin: 1.1rem 0 .8rem }
+.search { flex: 1; position: relative; min-width: 0 }
+.search svg { color: var(--muted); position: absolute; top: calc(50% - .6rem); left: .9rem }
+.search input { padding-left: 2.65rem }
+::placeholder { color: #6b7e7a; opacity: 1 }
+#list { border-radius: .85rem; border: 1px solid var(--line); background: white; overflow: hidden }
+table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: .92rem 1.08rem; overflow-wrap: anywhere }
+th { font-size: .88rem; color: var(--muted); background: #eef3ef; font-weight: 600 }
+td { border-top: 1px solid var(--line) }
+td:last-child, th:last-child { padding-left: 0; text-align: right }
+td:first-child { width: 45% }
+td strong { display: block; margin-bottom: .18rem }
+td time { white-space: nowrap }
+td .badge { display: inline-block; padding: .19rem .55rem; font-size: .875rem; font-weight: 600; background: var(--tint); color: #11634f; border-radius: 1rem; white-space: nowrap }
+td .missing { background: #fff1d6; color: #885212 }
+td.noteCell { font-size: .9rem }
+.empty { padding: 2.5rem 1rem; text-align: center }
+.empty > svg { color: var(--green); width: 2.05rem; height: 2.05rem; stroke-width: 1.45; margin-bottom: .65rem }
+.empty h3 { font-weight: 600; font-size: 1.2rem }
+.empty p { margin: .35rem auto .8rem; color: var(--muted); max-width: 31rem }
+.foot, footer, small, .muted { color: var(--muted); font-size: .9rem; font-weight: 400 }
+.foot { margin: .75rem .22rem 0 }
+footer { border-top: 1px solid var(--line); margin: 2rem 0; padding: 1.2rem 0 1rem; display: flex; gap: .9rem 3rem; justify-content: space-between }
+footer p { max-width: 32rem; align-items: flex-start; font-size: .875rem; gap: .53rem }
+footer svg { color: var(--green) }
+dialog { width: min(94vw, 32rem); max-width: 94vw; max-height: 94vh; max-height: 94dvh; padding: 0; border-radius: 1rem; border: 0; color: inherit; box-shadow: 0 20px 90px #08252142 }
+dialog::backdrop { background: #06272588 }
+dialog > * { display: grid; padding: 1.6rem; gap: 1rem }
+dialog label, legend { font-size: .94rem; font-weight: 600; min-width: 0 }
+dialog input:not([type=checkbox]), textarea { margin-top: .25rem }
+dialog [type=date] { min-width: 0; appearance: none }
+.dialogHead { margin: -.35rem -.5rem 0 0 }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem }
+.check { font-weight: 400; gap: .6rem; overflow-wrap: anywhere; cursor: pointer; min-height: 1.9rem }
+[type=checkbox] { accent-color: var(--green); width: 1.18rem; height: 1.18rem; min-height: auto; flex-shrink: 0; margin: 0 }
+fieldset { border-radius: .65rem; padding: .65rem 1rem; border: 1px solid var(--line); min-width: 0 }
+fieldset small { display: block; margin-top: .35rem }
+hr { margin: .5rem 0; border: 0; border-top: 1px solid var(--line) }
+.actions { justify-content: flex-end; padding-top: .25rem; flex-wrap: wrap }
+.error:empty, #toast:empty { display: none }
+.error, #warning { padding: .75rem; border-radius: .7rem; color: #84340e; background: #fff0de; font-size: .95rem }
+#warning { margin-top: 1rem }
+#toast { position: fixed; inset: auto 50% 1rem auto; transform: translateX(50%); border-radius: .7rem; padding: .75rem 1.3rem; background: var(--deep); color: white; width: max-content; max-width: 92%; pointer-events: none }
+@media (max-width: 52rem) {
+  .summary .left, .summary .right { padding: 1.4rem }
+  .summary { grid-template-columns: 1.25fr 1fr }
+  .filters { flex-wrap: wrap; gap: .6rem }
+  .search { flex-basis: 100% }
+  .filters select { flex: 1 }
+  .titlebar { margin-top: 1.8rem }
+  th, td { padding: .86rem .62rem }
+  td:first-child { width: auto }
+}
+@media (max-width: 43rem) {
+  .top { min-height: 4rem }
+  .brand { font-size: 1.05rem; gap: .5rem }
+  .mark { width: 2.1rem; height: 2.1rem }
+  .titlebar { align-items: center; margin-bottom: 1.2rem }
+  .titlebar button { min-width: max-content; padding-inline: .85rem }
+  .titlebar h1 { font-size: clamp(1.7rem,6vw,2rem) }
+  .summary { grid-template-columns: 1fr; border-radius: 1rem }
+  .summary .left, .summary .right { padding: 1rem 1.2rem }
+  .tally { margin: 1rem 0 .45rem }
+  .tally strong { font-size: 3.3rem }
+  .right h3 { font-size: 1.04rem }
+  #certs { padding-top: .8rem; margin-top: .8rem; font-size: .94rem }
+  .summary select { max-width: calc(100% - 7.4rem) }
+  .log { margin-top: 1.55rem }
+  .sectionHead { gap: .32rem; flex-wrap: wrap }
+  .sectionHead h2 { font-size: 1.5rem }
+  .tools .plain, .top .plain { font-size: .875rem; padding-inline: .22rem; gap: .34rem }
+  .tools svg { width: 1rem; height: 1rem }
+  .filters { margin-top: .6rem }
+  .filters select { font-size: .94rem; padding-left: .56rem; padding-right: 1.7rem; background-position: right .42rem center }
+  .empty { padding: 1.8rem 1rem }
+  #list table, #list tbody { display: block }
+  #list thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  #list tr { display: grid; grid-template-columns: 1fr auto auto; grid-template-rows: auto auto; padding: .85rem; gap: .5rem .8rem; align-items: center }
+  #list tr + tr { border-top: 1px solid var(--line) }
+  #list td { border: 0; padding: 0; font-size: .9rem }
+  #list td:first-child { grid-area: 1 / 1 / 2 / 3; font-size: 1rem }
+  #list td:last-child { grid-area: 1 / 3 / 2 / 4 }
+  #list .amount::after { content: " hr" }
+  footer { flex-direction: column }
+  dialog > * { padding: 1.2rem; gap: .9rem }
+  .actions { gap: .4rem }
+  .actions button { padding-inline: .68rem }
+}
+@media (max-width: 24rem) {
+  .pair { grid-template-columns: minmax(0, 1fr) }
+  .filters select { flex-basis: 100%; width: 100% }
+  .titlebar { flex-wrap: wrap }
+  .tools { width: 100%; justify-content: space-between }
+  #list tr { gap: .5rem .3rem; padding: .7rem }
+}
+@media print {
+  @page { margin: 14mm }
+  :root { color: black; background: white; font-size: 11pt }
+  #screen, #toast, dialog, noscript { display: none !important }
+  #report { display: block !important; overflow-wrap: anywhere }
+  #report h1 { font-size: 22pt; margin-bottom: 8pt }
+  #report p { margin: 5pt 0 }
+  #report table { margin: 12pt 0; font-size: 10pt }
+  #report tr { break-inside: avoid }
+  #report th, #report td { padding: 6pt; border: 1px solid #999; vertical-align: top; white-space: normal }
+  #report th, #report .muted { color: #333 }
+  #report td:first-child { width: 40% }
+  #report td:last-child, #report th:last-child { text-align: left }
+}
+</style>
+  
+  
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprites" aria-hidden="true">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="paper" viewBox="0 0 24 24"><path d="M6 8V3h12v5m0 9h3V8H3v9h3m0-4h12v8H6zM17 10.5h1"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="M3 8h18V4H3zM5 8v12h14V8M10 12h4"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m3 21 1-5L17 3l4 4L8 20zM14 6l4 4"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5c3 0 7-1 9-3zM8 12l3 3 5-6"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14M5 9l4 1m-4 3 4 1m6-3 2 2 3-4"/></symbol>
+  </svg>
+  <noscript>Enable JavaScript in this browser to use your local course log.</noscript>
+  <div id="screen">
+    <header><div class="wrap top">
+      <div class="brand"><span class="mark"><svg aria-hidden="true"><use href="#book"/></svg></span>Nurse CE Tracker</div>
+      <button class="plain" id="backups"><svg aria-hidden="true"><use href="#box"/></svg>Backups</button>
+    </div></header>
+    <main class="wrap">
+      <div role="alert" id="warning" hidden></div>
+      <div class="titlebar">
+        <h1>Continuing education</h1>
+        <button class="primary" id="add"><svg aria-hidden="true"><use href="#plus"/></svg>Add course</button>
+      </div>
+
+      <section class="summary" aria-label="Contact hours">
+        <div class="left">
+          <div class="switch">
+            <select id="view" aria-label="View courses for a goal"><option value="">All courses</option></select>
+            <button class="bright" id="newGoal"><svg aria-hidden="true"><use href="#plus"/></svg>New goal</button>
+          </div>
+          <div class="tally"><strong id="total">0</strong><span id="unit">contact hours</span></div>
+          <div class="bar" id="bar" hidden><div></div></div>
+          <div id="progress" class="subtle" aria-live="polite">Add a course to start your log.</div>
+        </div>
+        <div class="right">
+          <div id="cycle"></div>
+          <div id="certs"></div>
+        </div>
+      </section>
+
+      <section class="log" aria-labelledby="logTitle">
+        <div class="sectionHead">
+          <h2 id="logTitle">Course log</h2>
+          <div class="tools">
+            <button class="plain" id="csv"><svg aria-hidden="true"><use href="#export"/></svg>Export CSV</button>
+            <button class="plain" id="print"><svg aria-hidden="true"><use href="#paper"/></svg>Print report</button>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="search"><svg aria-hidden="true"><use href="#search"/></svg>
+            <input id="query" type="search" aria-label="Search the course log" placeholder="Search courses, providers or topics">
+          </label>
+          <select id="proofFilter" aria-label="Filter by certificate">
+            <option value="any">All certificates</option><option value="saved">On file</option><option value="missing">Missing</option>
+          </select>
+          <select id="sort" aria-label="Sort courses">
+            <option value="recent">Newest first</option><option value="oldest">Oldest first</option><option value="hours">Most hours</option>
+          </select>
+        </div>
+        <div id="list"></div>
+        <div class="foot" id="results" role="status"></div>
+      </section>
+      <footer>
+        <p><svg aria-hidden="true"><use href="#shield"/></svg><span id="storage">Saved in this browser only. Download a backup before switching devices.</span></p>
+        <p>Use the contact hours on your certificate. Check eligibility and renewal rules with your board or certifier.</p>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="courseDialog" aria-labelledby="courseHeading">
+    <form id="courseForm">
+      <div class="dialogHead"><h2 id="courseHeading">Add course</h2><button type="button" class="icon" data-close aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <label>Course title<input id="title" required maxlength="140" autofocus></label>
+      <label>Provider<input id="provider" required maxlength="100" list="providers"></label>
+      <datalist id="providers"></datalist>
+      <div class="pair">
+        <label>Completed<input id="completed" required type="date" min="1900-01-01"></label>
+        <label>Contact hours<input id="amount" required type="number" min="0.01" max="9999.99" step="0.01" inputmode="decimal" placeholder="e.g. 1.5"></label>
+      </div>
+      <label>Topic <span class="muted">(optional)</span><input id="topic" maxlength="60" placeholder="e.g. Ambulatory care" list="topics"></label>
+      <datalist id="topics"></datalist>
+      <label class="check"><input id="proof" type="checkbox">I have the certificate on file</label>
+      <fieldset id="links"><legend>Count toward</legend><div id="options"></div>
+        <small>Choose the goals this course qualifies for. Only dates within each cycle count.</small>
+      </fieldset>
+      <label>Notes <span class="muted">(optional)</span><textarea id="note" rows="2" maxlength="500" placeholder="Certificate location or personal reminder"></textarea></label>
+      <small>Keep certificates separately. Leave out patient details and sensitive information.</small>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button id="deleteCourse" class="danger" type="button">Delete</button><button type="button" data-close>Cancel</button><button class="primary">Save course</button></div>
+    </form>
+  </dialog>
+  <dialog id="goalDialog" aria-labelledby="goalHeading">
+    <form id="goalForm">
+      <div class="dialogHead"><h2 id="goalHeading">New goal</h2><button type="button" class="icon" data-close aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <label>Goal name<input id="goalName" required maxlength="60" placeholder="e.g. AMB-BC renewal" autofocus></label>
+      <label>Target contact hours<input id="target" required type="number" step="0.01" min="0.01" max="9999.99" inputmode="decimal"></label>
+      <div class="pair">
+        <label>Cycle start<input id="start" type="date" required min="1900-01-01" max="2199-12-31"></label>
+        <label>Cycle end<input id="end" type="date" required min="1900-01-01" max="2199-12-31"></label>
+      </div>
+      <small>Both dates count. Changing dates updates the totals and keeps your courses.</small>
+      <label class="check" id="includeRow"><input type="checkbox" id="include">Assign all existing courses in this date range to this goal</label>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button id="deleteGoal" class="danger" type="button">Delete</button><button type="button" data-close>Cancel</button><button class="primary">Save goal</button></div>
+    </form>
+  </dialog>
+  <dialog id="backupDialog" aria-labelledby="backupHeading">
+    <section>
+      <div class="dialogHead"><h2 id="backupHeading">Backups</h2><button type="button" class="icon" data-close aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+      <p>Save all courses, goals and notes as a JSON file. The file is unencrypted. Keep it somewhere private.</p>
+      <button class="primary" id="download"><svg aria-hidden="true"><use href="#export"/></svg>Download backup</button>
+      <hr>
+      <h3>Restore from a file</h3>
+      <p>You can also import the single-cycle tracker’s backup. Check the record counts before replacing this log.</p>
+      <input id="file" type="file" accept=".json,application/json" aria-label="Choose a JSON backup">
+      <p class="error" role="alert"></p>
+    </section>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="confirmHeading">
+    <section>
+      <h2 id="confirmHeading">Confirm change</h2>
+      <p id="confirmText"></p>
+      <div class="actions"><button type="button" data-close autofocus>Cancel</button><button id="confirm" class="primary" type="button">Confirm</button></div>
+    </section>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <section id="report" aria-label="Printable course report"></section>
+<script>
+/* The same calculation and validation code runs in the browser and in Node tests. */
+(function (root) {
+  "use strict";
+  const version = 2;
+  const maxBytes = 5 * 1024 * 1024;
+  const empty = () => ({ version, goals: [], courses: [] });
+  const assert = (ok, reason) => { if (!ok) throw new Error(reason); };
+
+  // Store hundredths of a contact hour so that adding decimals is exact.
+  function units(input) {
+    const value = String(input).trim();
+    assert(/^(?:\d{1,4}(?:\.\d{0,2})?|\.\d{1,2})$/.test(value),
+      "Enter contact hours with up to two decimal places.");
+    const [whole, fraction = ""] = value.split(".");
+    const total = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+    assert(total > 0, "Hours must be greater than zero.");
+    return total;
+  }
+  const hours = n => String(n / 100);
+  const dateOK = d => typeof d === "string" && /^(19|20|21)\d\d-\d\d-\d\d$/.test(d)
+    && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+  function today(now = new Date()) {
+    return [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"),
+      String(now.getDate()).padStart(2,"0")].join("-");
+  }
+  const days = (from, to) => (Date.parse(to) - Date.parse(from)) / 86400000;
+  const inCycle = (date, goal) => date >= goal.start && date <= goal.end;
+  function label(value, max, required = true) {
+    assert(typeof value === "string" && value.trim().length <= max && (!required || value.trim()),
+      "Check all required text and field lengths.");
+    return value.trim();
+  }
+  function id(value) {
+    assert(typeof value === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(value), "Invalid record ID.");
+    return value;
+  }
+  function credit(value) {
+    assert(Number.isInteger(value) && value > 0 && value <= 999999, "Invalid contact hours.");
+    return value;
+  }
+
+  // Build a fresh object from known keys. An invalid import must never partially replace the log.
+  function validate(data) {
+    assert(data && data.version === version && Array.isArray(data.courses) && Array.isArray(data.goals),
+      "Choose a Nurse CE Tracker JSON backup.");
+    const seen = new Set(), names = new Set(), goalIds = new Set();
+    function unique(record) {
+      assert(record && typeof record === "object", "Invalid record.");
+      const key = id(record.id);
+      assert(!seen.has(key), "The log contains duplicate IDs.");
+      seen.add(key);
+      return key;
+    }
+    const goals = data.goals.map(g => {
+      const key = unique(g);
+      const name = label(g.name, 60);
+      assert(!names.has(name.toLowerCase()), "Use a different goal name for each cycle.");
+      assert(dateOK(g.start) && dateOK(g.end) && g.start <= g.end,
+        "Check the cycle dates. The end must be on or after the start.");
+      names.add(name.toLowerCase());
+      goalIds.add(key);
+      return { id: key, name, start:g.start, end:g.end, target: credit(g.target) };
+    });
+    const courses = data.courses.map(c => {
+      const key = unique(c);
+      assert(dateOK(c.date), "Check the course date.");
+      assert(typeof c.proof === "boolean", "Invalid certificate status.");
+      assert(Array.isArray(c.goals) && c.goals.every(g => goalIds.has(g)) &&
+        new Set(c.goals).size === c.goals.length, "Check the goal assignments.");
+      return { id:key, title:label(c.title,140), provider:label(c.provider,100),
+        topic:label(c.topic,60,false), date:c.date, amount:credit(c.amount), proof:c.proof,
+        note:label(c.note,500,false), goals:[...c.goals] };
+    });
+    return { version, goals, courses };
+  }
+  // Import the original one-cycle tracker without touching its storage.
+  function fromSingleCycle(data) {
+    assert(Array.isArray(data.courses) && data.courses.length <= 10000 && !("goals" in data),
+      "Invalid single-cycle backup.");
+    const g = data.cycle;
+    const goalId = "_imported_cycle";
+    assert(g === null || (g && typeof g.goal === "number"), "Check the original renewal goal.");
+    const goals = g ? [{ id:goalId, name:g.label, start:g.start, end:g.end, target:units(g.goal) }] : [];
+    const courses = data.courses.map(c => {
+      assert(c && typeof c.credit === "number", "Check the original course hours.");
+      return { id:c.id, title:c.title, provider:c.provider, date:c.completed, amount:units(c.credit),
+        topic:"", note:"", proof:c.proof, goals:g && inCycle(c.completed, g) ? [goalId] : [] };
+    });
+    return { version, goals, courses };
+  }
+  function parseBackup(text) {
+    assert(new TextEncoder().encode(text).byteLength <= maxBytes, "Backup exceeds 5 MB.");
+    let data;
+    try { data = JSON.parse(text); } catch { throw new Error("This file is not valid JSON."); }
+    return validate(data?.version === 1 ? fromSingleCycle(data) : data);
+  }
+  function select(data, goal) {
+    return data.courses.filter(c => !goal || (c.goals.includes(goal.id) && inCycle(c.date, goal)));
+  }
+  function summary(courses, goal) {
+    const total = courses.reduce((n,c) => n + c.amount, 0);
+    return { total, count:courses.length, missing:courses.filter(c => !c.proof).length,
+      remaining:goal ? Math.max(0,goal.target - total) : null,
+      percent:goal ? Math.min(100, Math.floor(100 * total / goal.target)) : null };
+  }
+  function filter(courses, query = "", proof = "any", order = "recent") {
+    const q = query.toLowerCase().trim();
+    return courses.filter(c => (proof === "any" || c.proof === (proof === "saved"))
+      && [c.title, c.provider, c.topic, c.note].some(t => t.toLowerCase().includes(q)))
+      .sort((a,b) => (order === "hours" ? b.amount - a.amount : 0)
+        || (order === "oldest" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date))
+        || a.title.localeCompare(b.title));
+  }
+  function remove(data, collection, key) {
+    if (collection === "goals") {
+      return { version, goals:data.goals.filter(g => g.id !== key),
+        courses:data.courses.map(c => ({ ...c, goals:c.goals.filter(g => g !== key) })) };
+    }
+    return { ...data, courses:data.courses.filter(c => c.id !== key) };
+  }
+  function csv(courses, goals) {
+    // Quote all fields, double embedded quotes and neutralize spreadsheet formulas.
+    function cell(input) {
+      let value = String(input);
+      if (/^[\s\u0000-\u001f]*[=+@-]/.test(value)) value = "'" + value;
+      return '"' + value.replace(/"/g, '""') + '"';
+    }
+    const rows = [["Completed","Course","Provider","Contact hours","Topic","Certificate on file",
+      "Assigned goals within date range","Notes"]];
+    for (const c of courses) {
+      rows.push([c.date, c.title, c.provider, hours(c.amount), c.topic, c.proof ? "Yes" : "No",
+        goals.filter(g => c.goals.includes(g.id) && inCycle(c.date,g)).map(g => g.name).join(" | "), c.note]);
+    }
+    return rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  }
+  const api = { empty, units, hours, dateOK, today, days, inCycle, validate, parseBackup,
+    maxBytes, select, summary, filter, remove, csv };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.NurseCE = api;
+})(globalThis);
+
+(() => {
+  "use strict";
+  const C = window.NurseCE;
+  const $ = id => document.getElementById(id);
+  const key = "nurse-ce-tracker.v2";
+  const fmt = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", year:"numeric" });
+  const date = iso => fmt.format(new Date(iso + "T12:00:00"));
+  const esc = value => String(value).replace(/[&<>"']/g, ch =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
+  const icon = name => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
+  const count = (n, term) => n + " " + term + (n === 1 ? "" : "s");
+  const credit = n => C.hours(n) + (n === 100 ? " contact hour" : " contact hours");
+  const range = g => date(g.start) + " – " + date(g.end);
+  const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)),
+    b => b.toString(16).padStart(2, "0")).join("");
+  const active = () => data.goals.find(g => g.id === current);
+  const visible = () => C.filter(C.select(data, active()), $("query").value,
+    $("proofFilter").value, $("sort").value);
+
+  let data = C.empty(), current = "", lastSaved = null, temporary = false, toastTimer;
+  let editId = "", goalId = "";
+  function warn(message) {
+    $("warning").hidden = false;
+    $("warning").textContent = message;
+  }
+  function notify(message) {
+    $("toast").textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 3500);
+  }
+  function problem(dialog, message = "") {
+    const box = dialog.querySelector(".error");
+    box.textContent = message;
+    if (message) box.scrollIntoView({ block:"nearest" });
+  }
+  function load() {
+    try {
+      lastSaved = localStorage.getItem(key);
+      if (lastSaved !== null) data = C.parseBackup(lastSaved);
+    } catch {
+      temporary = true;
+      $("storage").textContent = "Temporary log. Download a backup before leaving this page.";
+      warn("Saved data could not be opened. Changes will stay in this tab only. Existing browser data has been left untouched.");
+    }
+  }
+  // Compare the stored version before writing, including after a restore in another tab.
+  function save(next) {
+    const checked = C.validate(next);
+    const text = JSON.stringify(checked);
+    if (new Blob([text]).size > C.maxBytes) throw new Error("Log is too large. Back it up and archive older courses.");
+    if (!temporary) {
+      let stored;
+      try { stored = localStorage.getItem(key); } catch { stored = undefined; }
+      if (stored !== lastSaved) throw new Error("Storage changed or is unavailable. Back up this tab, then reload.");
+      try { localStorage.setItem(key, text); }
+      catch { throw new Error("The browser could not save this change. Check available storage and back up your log."); }
+      lastSaved = text;
+    }
+    data = checked;
+  }
+  window.addEventListener("storage", event => {
+    if (event.key === key || event.key === null) warn("Browser data changed in another tab. Reload to see the latest log.");
+  });
+
+  function clearFilters() {
+    $("query").value = "";
+    $("proofFilter").value = "any";
+    $("sort").value = "recent";
+  }
+  function switchView(id) {
+    current = id;
+    clearFilters();
+    render();
+  }
+  function render() {
+    const goal = active();
+    const stats = C.summary(C.select(data, goal), goal);
+    $("view").innerHTML = '<option value="">All courses</option>' + data.goals.map(g =>
+      '<option value="' + g.id + '">' + esc(g.name) + '</option>').join("");
+    $("view").value = current;
+    $("total").textContent = C.hours(stats.total);
+    $("bar").hidden = !goal;
+    if (goal) {
+      const left = C.days(C.today(), goal.end);
+      const starts = C.days(C.today(), goal.start);
+      const timing = starts > 0 ? "Starts in " + count(starts, "day") :
+        left < 0 ? "Cycle ended" : left === 0 ? "Ends today" : count(left,"day") + " left";
+      $("unit").textContent = "of " + credit(goal.target);
+      $("bar").firstElementChild.style.width = stats.percent + "%";
+      $("progress").textContent = stats.percent + "% complete · " +
+        (stats.remaining ? credit(stats.remaining) + " to go" : "Hours goal met") + " · " + count(stats.count,"course");
+      $("cycle").innerHTML = "<h3>" + timing + "</h3><p>" + range(goal) + "</p>" +
+        '<button class="bright" id="modify">' + icon("pen") + "Edit goal</button>";
+      $("modify").onclick = () => goalEditor(goal);
+    } else {
+      $("unit").textContent = stats.total === 100 ? "contact hour" : "contact hours";
+      $("progress").textContent = stats.count ? count(stats.count, "course") + " · Each course counted once" :
+        "Your total will update as you log courses.";
+      $("cycle").innerHTML = data.goals.length ?
+        "<h3>" + count(data.goals.length, "renewal goal") + "</h3><p>Choose a goal in the All courses menu to see your progress.</p>" :
+        "<h3>Working toward renewal?</h3><p>Use New goal to track hours for a license or certification.</p>";
+    }
+    $("certs").innerHTML = icon(stats.missing ? "box" : "shield") +
+      (stats.count ? stats.missing ? count(stats.missing,"certificate") + " missing" : "All certificates on file" :
+        "Mark certificates as you save them");
+    renderLog();
+  }
+
+  function courseRows(rows, report) {
+    return rows.map(c => {
+      const details = [c.provider, c.topic].filter(Boolean).join(" · ");
+      const proof = c.proof ? "On file" : "Missing";
+      const finalCell = report ? '<td class="noteCell">' + esc(c.note) + "</td>" :
+        '<td><button class="icon" data-edit="' + c.id + '" aria-label="Edit ' + esc(c.title) + '">' + icon("pen") + "</button></td>";
+      return "<tr><td><strong>" + esc(c.title) + '</strong><span class="muted">' + esc(details) +
+        '</span></td><td><time datetime="' + c.date + '">' + date(c.date) + "</time></td>" +
+        '<td class="amount">' + C.hours(c.amount) + '</td><td><span class="badge' +
+        (c.proof ? "" : " missing") + '">' + proof + "</span></td>" + finalCell + "</tr>";
+    }).join("");
+  }
+  function table(rows, report = false) {
+    return '<table aria-label="Continuing education courses"><thead><tr><th>Course &amp; provider</th><th>Completed</th>' +
+      "<th>Hours</th><th>Certificate</th><th>" + (report ? "Notes" : "Edit") +
+      "</th></tr></thead><tbody>" + courseRows(rows, report) + "</tbody></table>";
+  }
+  function renderLog() {
+    const rows = visible(), total = C.summary(rows).total;
+    $("csv").disabled = $("print").disabled = !rows.length;
+    $("results").textContent = rows.length ? count(rows.length, "course") + " shown · " + credit(total) +
+      " · Reports and CSV include only these rows." : "";
+    if (rows.length) {
+      $("list").innerHTML = table(rows);
+    } else {
+      const filtered = $("query").value.trim() || $("proofFilter").value !== "any";
+      const other = current && data.courses.length;
+      const [title, hint, action, fn] = filtered ?
+        ["No courses match", "Try another search or certificate filter.", "Clear filters", () => { clearFilters(); renderLog(); }] :
+        other ? ["No courses counted yet", "Edit an existing course to assign it to this goal. Check that its date falls within the cycle.", "View all courses", () => switchView("")] :
+        ["Log your first course", "Enter the provider, completion date and contact hours from your certificate.", "Add first course", () => courseEditor()];
+      $("list").innerHTML = '<div class="empty">' + icon(filtered ? "search" : "book") + "<h3>" +
+        title + "</h3><p>" + hint + '</p><button id="emptyAction">' + action + "</button></div>";
+      $("emptyAction").onclick = fn;
+    }
+    const goal = active();
+    const filterText = [$("query").value.trim() ? "Search “" + $("query").value.trim() + "”" : "",
+      $("proofFilter").value === "any" ? "" : "Certificate " + ($("proofFilter").value === "saved" ? "on file" : "missing")].filter(Boolean);
+    $("report").innerHTML = "<h1>Nursing continuing education</h1><p><strong>" +
+      (goal ? esc(goal.name) + " · " + range(goal) : "All courses") + "</strong></p>" +
+      (filterText.length ? "<p>" + esc(filterText.join(" · ")) + "</p>" : "") +
+      "<p>" + count(rows.length, "course") + " · " + credit(total) + " · Printed " + date(C.today()) +
+      "</p>" + table(rows, true) + "<p>Personal record. Keep original certificates as evidence of completion.</p>";
+  }
+
+  function confirmChange(heading, text, verb, proceed) {
+    $("confirmHeading").textContent = heading;
+    $("confirmText").textContent = text;
+    $("confirm").textContent = verb;
+    $("confirm").onclick = () => { $("confirmDialog").close(); proceed(); };
+    $("confirmDialog").showModal();
+  }
+  function writeRecord(group, record, id) {
+    const items = data[group];
+    return { ...data, [group]:id ? items.map(x => x.id === id ? record : x) : [...items, record] };
+  }
+  function deleteRecord(group, id, dialog) {
+    const goal = group === "goals";
+    confirmChange(goal ? "Delete this goal?" : "Delete this course?",
+      goal ? "Courses stay in your log. Their assignments to this goal will be removed." :
+        "The course will be removed from your log and every goal. This cannot be undone.", "Delete", () => {
+        try {
+          save(C.remove(data, group, id));
+          dialog.close();
+          switchView(goal ? "" : current);
+          notify(goal ? "Goal deleted. Courses kept." : "Course deleted.");
+        } catch (err) { problem(dialog, err.message); }
+      });
+  }
+  function goalEditor(g) {
+    goalId = g?.id || "";
+    $("goalForm").reset();
+    $("goalHeading").textContent = g ? "Edit goal" : "New goal";
+    $("goalName").value = g?.name || "";
+    $("target").value = g ? C.hours(g.target) : "";
+    $("start").value = g?.start || "";
+    $("end").value = g?.end || "";
+    $("includeRow").hidden = !data.courses.length || Boolean(g);
+    $("deleteGoal").hidden = !g;
+    problem($("goalDialog"));
+    $("goalDialog").showModal();
+  }
+  $("goalForm").onsubmit = event => {
+    event.preventDefault();
+    try {
+      const record = { id:goalId || uid(), name:$("goalName").value, target:C.units($("target").value),
+        start:$("start").value, end:$("end").value };
+      const next = writeRecord("goals", record, goalId);
+      if (!goalId && $("include").checked) {
+        next.courses = next.courses.map(c => C.inCycle(c.date, record) ? { ...c, goals:[...c.goals, record.id] } : c);
+      }
+      save(next);
+      $("goalDialog").close();
+      switchView(record.id);
+      notify("Goal saved.");
+    } catch (err) { problem($("goalDialog"), err.message); }
+  };
+  $("deleteGoal").onclick = () => deleteRecord("goals", goalId, $("goalDialog"));
+
+  function courseEditor(c) {
+    editId = c?.id || "";
+    $("courseForm").reset();
+    $("courseHeading").textContent = c ? "Edit course" : "Add course";
+    for (const field of ["title","provider","topic","note"]) $(field).value = c?.[field] || "";
+    for (const field of ["provider","topic"]) {
+      const sources = new Set(data.courses.map(item => item[field]).filter(Boolean));
+      $(field + "s").innerHTML = Array.from(sources, v => '<option value="' + esc(v) + '"></option>').join("");
+    }
+    $("completed").max = C.today();
+    $("completed").value = c?.date || C.today();
+    $("amount").value = c ? C.hours(c.amount) : "";
+    $("proof").checked = Boolean(c?.proof);
+    $("deleteCourse").hidden = !c;
+    $("links").hidden = !data.goals.length;
+    const chosen = c ? c.goals : [current];
+    $("options").innerHTML = data.goals.map(g =>
+      '<label class="check"><input type="checkbox" value="' + g.id + '"' +
+      (chosen.includes(g.id) ? " checked" : "") + "><span>" +
+      esc(g.name) + '<br><small>' + range(g) + "</small></span></label>").join("");
+    problem($("courseDialog"));
+    $("courseDialog").showModal();
+  }
+  function saveCourse(record) {
+    try {
+      save(writeRecord("courses", record, editId));
+      $("courseDialog").close();
+      const counted = !current || (record.goals.includes(current) && C.inCycle(record.date, active()));
+      switchView(counted ? current : "");
+      notify(counted ? "Course saved." : "Saved in All courses, outside the selected goal.");
+    } catch (err) { problem($("courseDialog"), err.message); }
+  }
+  $("courseForm").onsubmit = event => {
+    event.preventDefault();
+    try {
+      const record = { id:editId || uid(), date:$("completed").value, amount:C.units($("amount").value),
+        proof:$("proof").checked, goals:Array.from($("options").querySelectorAll("input:checked"), i => i.value) };
+      for (const field of ["title","provider","topic","note"]) record[field] = $(field).value.trim();
+      if (record.date > C.today()) throw new Error("Enter a completion date of today or earlier.");
+      const duplicate = data.courses.some(c => c.id !== editId && c.date === record.date &&
+        ["title","provider"].every(k => c[k].toLowerCase() === record[k].toLowerCase()));
+      const outside = data.goals.filter(g => record.goals.includes(g.id) && !C.inCycle(record.date, g));
+      const concerns = [];
+      if (duplicate) concerns.push("A course with this title, provider and date already exists. Both entries will count.");
+      if (outside.length) concerns.push("The completion date is outside these cycles, so the hours will not count toward " +
+        outside.map(g => g.name).join(", ") + ".");
+      if (concerns.length) confirmChange("Check this course", concerns.join(" "), "Save anyway", () => saveCourse(record));
+      else saveCourse(record);
+    } catch (err) { problem($("courseDialog"), err.message); }
+  };
+  $("deleteCourse").onclick = () => deleteRecord("courses", editId, $("courseDialog"));
+  $("list").onclick = event => {
+    const button = event.target.closest("[data-edit]");
+    if (button) courseEditor(data.courses.find(c => c.id === button.dataset.edit));
+  };
+
+  function download(type, name, content) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nurse-ce-" + C.today() + name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  $("download").onclick = () => download("application/json", "-multi-backup.json", JSON.stringify(data));
+  $("csv").onclick = () => download("text/csv;charset=utf-8", "-courses.csv", "\uFEFF" + C.csv(visible(), data.goals));
+  $("print").onclick = () => window.print();
+  window.addEventListener("beforeprint", renderLog);
+  $("backups").onclick = () => {
+    problem($("backupDialog"));
+    $("file").value = "";
+    $("backupDialog").showModal();
+  };
+  $("file").onchange = async () => {
+    const file = $("file").files[0];
+    if (!file) return;
+    const dialog = $("backupDialog");
+    problem(dialog);
+    try {
+      if (file.size > C.maxBytes) throw new Error("Backup exceeds 5 MB.");
+      const next = C.parseBackup(await file.text());
+      if (!dialog.open || $("file").files[0] !== file) return;
+      if (next.courses.some(c => c.date > C.today())) throw new Error("Backup includes a future completion date.");
+      confirmChange("Replace your log?", "Restore " + count(next.courses.length, "course") + " and " +
+        count(next.goals.length, "goal") + " in place of " + count(data.courses.length, "course") +
+        " and " + count(data.goals.length, "goal") + ". This cannot be undone.", "Restore", () => {
+        try {
+          save(next);
+          dialog.close();
+          switchView("");
+          notify("Backup restored.");
+        } catch (err) { problem(dialog, err.message); }
+      });
+    } catch (err) { problem(dialog, err.message); }
+    finally { if ($("file").files[0] === file) $("file").value = ""; }
+  };
+
+  for (const button of document.querySelectorAll("[data-close]")) {
+    button.onclick = () => button.closest("dialog").close();
+  }
+  $("add").onclick = () => courseEditor();
+  $("newGoal").onclick = () => goalEditor();
+  $("view").onchange = () => switchView($("view").value);
+  $("query").oninput = renderLog;
+  $("proofFilter").onchange = $("sort").onchange = renderLog;
+  load();
+  render();
+})();
+</script>
+</body>
+</html>

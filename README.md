@@ -2,6 +2,10 @@
 
 A personal log for nurses who earn continuing education from more than one provider. Track contact hours within a renewal period, find missing certificates, and export a course list. The tracker runs in a browser without an account, server, or installation.
 
+## Tracking more than one renewal cycle?
+
+The [multi-goal edition](multi-goal/) supports overlapping license and certification periods, printable reports and imports from the single-cycle tracker. Download the [portable HTML file](multi-goal/Nurse-CE-Tracker.html) using **Download raw file** and open it in your browser. This edition has its own [MIT license](multi-goal/LICENSE) and saves records separately.
+
 ## Get started
 
 1. [Download the project ZIP](https://github.com/hs72b72gej-oss/Nursing-ce-tracker/archive/refs/heads/main.zip) and extract it to a folder you plan to keep.
