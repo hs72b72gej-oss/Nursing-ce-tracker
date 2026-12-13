@@ -1,0 +1,14 @@
+# Keep local backups and certificates out of version control.
+*.csv
+*.xlsx
+*.pdf
+*.json
+*.zip
+*.pem
+*.key
+.env*
+private/
+certificates/
+backups/
+.DS_Store
+Thumbs.db

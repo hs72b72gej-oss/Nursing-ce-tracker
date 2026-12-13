@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#103f3f">
+  <meta name="description" content="Track continuing education contact hours, renewal dates, and certificate status on your device.">
+  <title>Nursing CE Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="tracker.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1Zm0 0v14M5 11h4M7 9v4M15 10h4m-4 4h3"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="archive" viewBox="0 0 24 24"><path d="M4 8v12h16V8M3 4h18v4H3zm6 8h6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zm10-10 4 4"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><span class="mark"><svg aria-hidden="true"><use href="#book"/></svg></span>Nursing CE Tracker</div>
+    <button id="backups" class="outline"><svg aria-hidden="true"><use href="#archive"/></svg>Backups</button>
+  </div></header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to use the tracker offline.</noscript>
+    <p id="warning" role="alert" hidden></p>
+    <div class="bar headline">
+      <h1>My education</h1>
+      <button id="add" class="primary"><svg aria-hidden="true"><use href="#plus"/></svg>Add course</button>
+    </div>
+    <section class="summary" aria-label="Progress">
+      <div class="mainstat">
+        <div class="bar">
+          <h2 id="cycle-label">All courses</h2>
+          <button id="settings" class="on-green"><svg aria-hidden="true"><use href="#edit"/></svg><span id="settings-label">Set goal</span></button>
+        </div>
+        <p id="dates"></p>
+        <p class="big"><strong id="total">0</strong><span id="goal"></span> contact hours</p>
+        <progress id="progress" max="100" value="0" aria-label="Progress toward your contact hour goal" hidden></progress>
+        <p class="detail" id="balance">Set a renewal period and a contact hour goal.</p>
+      </div>
+      <div class="proofstat">
+        <h2>Certificates</h2>
+        <p class="big"><strong id="onfile">0</strong><span id="of"></span> on file</p>
+        <p id="proof-detail"></p>
+        <button id="show-missing" class="under" hidden>View missing certificates</button>
+      </div>
+    </section>
+    <section class="log" aria-labelledby="log-title">
+      <div class="bar">
+        <h2 id="log-title">Course log</h2>
+        <button id="export" class="outline"><svg aria-hidden="true"><use href="#download"/></svg>Export CSV</button>
+      </div>
+      <div class="filters">
+        <label class="search"><svg aria-hidden="true"><use href="#find"/></svg>
+          <input id="search" type="search" placeholder="Search courses or providers" aria-label="Search courses or providers">
+        </label>
+        <select id="scope" aria-label="Show courses by date" hidden><option value="cycle">Renewal period</option><option value="all">All dates</option></select>
+        <label class="checkbox"><input type="checkbox" id="missing">Missing certificate</label>
+      </div>
+      <div class="empty" id="empty">
+        <svg aria-hidden="true"><use href="#book"/></svg>
+        <h3 id="empty-title">Log your first course</h3>
+        <p id="empty-hint">Add the title, provider, completion date and contact hours from your certificate.</p>
+        <button class="under" id="reset" hidden>Show all courses</button>
+      </div>
+      <table id="records" hidden>
+        <caption class="sr">Courses, most recent first</caption>
+        <thead><tr><th>Course and provider</th><th>Completed</th><th>Hours</th><th>Certificate</th><th><span class="sr">Actions</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="small" id="count" aria-live="polite"></p>
+    </section>
+    <footer><svg aria-hidden="true"><use href="#lock"/></svg>
+      <div><strong>Stored in this browser.</strong> Download a backup before changing devices or clearing browser data. Keep certificates separately and leave out patient information.
+      <p>Check credit eligibility and renewal requirements with your board or certifying organization.</p></div>
+    </footer>
+  </main>
+
+  <dialog id="entry" aria-labelledby="entry-title">
+    <form id="course-form">
+      <div class="bar"><h2 id="entry-title">Add course</h2><button type="button" class="close icon" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+      <label>Course title<input id="title" required maxlength="120" autofocus></label>
+      <label>Provider<input id="provider" required maxlength="100" list="providers"></label>
+      <datalist id="providers"></datalist>
+      <div class="pair">
+        <label>Completion date<input id="completed" type="date" required></label>
+        <label>Contact hours<input id="credit" type="number" inputmode="decimal" min="0.01" max="9999.99" step="0.01" required placeholder="e.g. 1.5"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="proof">I saved my certificate separately</label>
+      <p class="small">Use the hours listed by your provider. Leave out patient and license details.</p>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="delete" class="danger" hidden>Delete</button>
+        <button type="button" class="close outline">Cancel</button><button class="primary">Save course</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="period" aria-labelledby="period-title">
+    <form id="period-form">
+      <div class="bar"><h2 id="period-title">Renewal goal</h2><button type="button" class="close icon" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+      <label>Credential or goal name<input id="label" required maxlength="60" placeholder="e.g. AMB-BC" autofocus></label>
+      <label>Contact hour goal<input id="target" type="number" min="0.01" max="9999.99" step="0.01" inputmode="decimal" required placeholder="e.g. 75"></label>
+      <div class="pair">
+        <label>Start date<input id="start" type="date" required></label>
+        <label>Renewal date<input id="end" type="date" required></label>
+      </div>
+      <p class="small">Both dates count. You can still find earlier and later courses under All dates.</p>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button id="clear-goal" class="danger" type="button" hidden>Clear goal</button><button type="button" class="close outline">Cancel</button><button class="primary">Save goal</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="backup" aria-labelledby="backup-title">
+    <div class="bar"><h2 id="backup-title">Backups</h2><button type="button" class="close icon" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+    <p>Save all courses and your goal in one JSON file. Store it somewhere private. CSV exports contain only the rows shown in the course log.</p>
+    <button class="primary" id="download-backup"><svg aria-hidden="true"><use href="#download"/></svg>Download backup</button>
+    <hr>
+    <h3>Restore a backup</h3>
+    <p>Restoring replaces the entire log and goal. Save a backup of your current records first.</p>
+    <label>Choose a tracker JSON file<input type="file" id="restore" accept=".json,application/json"></label>
+    <p id="preview"></p>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button type="button" class="close outline">Cancel</button><button id="replace" class="primary" disabled>Replace log</button></div>
+  </dialog>
+  <div id="status" role="status" aria-live="polite"></div>
+</body>
+</html>
